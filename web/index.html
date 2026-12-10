@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffdf60">
 <meta name="description" content="Panou de control - Ce spun EESTEC-erii si Side Challenges.">
-<meta name="app-build" content="panou-2026-12-02-local-projector">
+<meta name="app-build" content="panou-2026-12-10-side-rewards">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <title>Panou de control</title>
@@ -1906,6 +1906,80 @@ button:disabled {
     .screen-bar .btn { flex: 1; }
     .side-stage .timer-box { width: 100%; }
 }
+
+.side-stage {
+    position: relative;
+    isolation: isolate;
+    background: var(--paper);
+    border: 4px solid var(--ink);
+    box-shadow: 7px 7px 0 var(--ink);
+}
+.side-stage::before, .side-stage::after {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    font: 900 clamp(60px,19vh,230px)/1 Impact,'Arial Black',sans-serif;
+    opacity: .48;
+    animation: sideFloat 3s ease-in-out infinite alternate;
+}
+.side-stage::before { content: '✳'; top: 3%; right: 3%; color: var(--lav); }
+.side-stage::after { content: '★'; bottom: 3%; left: 3%; color: var(--pink); animation-delay: -.8s; }
+.side-proj.enter .machine-label { animation: drop .45s .08s both; }
+.side-proj.enter .challenge-name { animation: sideTitle .58s .12s both; }
+.side-proj.enter .challenge-desc, .side-proj.enter .info-chips { animation: slotIn .4s .3s both; }
+.side-proj.enter .timer-box { animation: pop .45s .36s both; }
+.side-proj .challenge-name { text-shadow: 3px 3px 0 var(--yellow); }
+.side-proj .timer-box { border-style: solid; box-shadow: 6px 6px 0 var(--ink); }
+.side-proj .timer-box.live { background: var(--green); }
+.side-proj .timer-box.live .progress > .bar {
+    background: repeating-linear-gradient(120deg,var(--pink) 0 16px,var(--yellow) 16px 32px);
+    background-size: 64px 64px;
+    animation: sideStripe 1.3s linear infinite;
+}
+.side-proj .timer-box.urgent { background: #ffcabf; }
+.side-proj .timer-box.urgent .timer-nums { color: #b82032; }
+.side-proj .timer-nums.side-tick { animation: sideTick .25s ease-out; }
+.side-proj .timer-box.done { background: var(--red); animation: shake .36s both; }
+.side-done .side-status { background: var(--yellow); animation: drop .48s both; }
+.side-dice {
+    display: grid;
+    place-items: center;
+    background: var(--yellow);
+    border: var(--border);
+    box-shadow: var(--sh);
+    width: clamp(68px,13vh,150px);
+    aspect-ratio: 1;
+    font: 900 clamp(48px,10vh,120px)/1 Arial,sans-serif;
+    animation: sideFloat 1.4s ease-in-out infinite alternate;
+}
+.side-result .side-stage { background: #fff7cd; justify-content: safe center; }
+.side-result .win-banner { background: var(--yellow); border-style: solid; box-shadow: var(--sh); }
+.side-result.enter .win-banner { animation: drop .55s .14s both; }
+.side-result .side-winner {
+    display: flex;
+    flex-direction: column;
+    gap: .5vh;
+    min-width: min(230px,100%);
+    background: #fff;
+    border-left: 10px solid var(--c);
+}
+.side-result .side-winner strong { font: 900 clamp(24px,5vh,64px)/1 Impact,'Arial Black',sans-serif; color: var(--ink); }
+.side-result .side-winner small { font-size: clamp(12px,2vh,24px); }
+.side-result.enter .side-winner { animation: sideTitle .48s calc(.32s + var(--i) * .10s) both; }
+.side-reward { display: flex; flex-direction: column; gap: .5vh; background: var(--pink); border-style: solid; box-shadow: var(--sh); }
+.side-reward strong { font: 900 clamp(24px,5vh,65px)/1 Impact,'Arial Black',sans-serif; text-transform: uppercase; }
+.side-result.enter .side-reward { animation: pop .5s .95s both; }
+.side-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.side-confetti i { position: absolute; left: var(--x); top: -25px; width: var(--s); height: calc(var(--s) * 1.5); background: var(--c); border: 1px solid var(--ink); animation: sideFall 2.2s var(--d) ease-in both; }
+@keyframes sideFloat { from { transform: translateY(-4px) rotate(-8deg); } to { transform: translateY(8px) rotate(9deg); } }
+@keyframes sideTitle { from { opacity: 0; transform: translateY(24px) scale(.8) rotate(-3deg); } 75% { transform: translateY(-3px) scale(1.035) rotate(1deg); } to { opacity: 1; transform: none; } }
+@keyframes sideStripe { to { background-position: 64px 0; } }
+@keyframes sideTick { 45% { transform: scale(1.045); } }
+@keyframes sideFall { from { transform: translateY(-30px) rotate(0); } 85% { opacity: 1; } to { transform: translateY(90vh) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .side-proj *, .side-stage::before, .side-stage::after { animation: none !important; transition: none !important; }
+    .side-confetti { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1960,9 +2034,26 @@ button:disabled {
         s.sideResult = typeof s.sideResult === 'string' && s.history.some(h => h.id === s.sideResult) ? s.sideResult : null;
         return s;
     }
-    function pctRunda() {
-        return nrPct(st.points) * (st.reward === 'Double points' ? 2 : 1);
+    function pctIntrebari(id) {
+        return allMatches().reduce((s, m) => s + Object.values(m.res).reduce((a, r) => a + (r.team === id ? nrScor(r.pts) : 0), 0), 0);
     }
+    function total(t) {
+        return nrScor(t.score) + pctIntrebari(t.id);
+    }
+    function pctRunda(t) {
+        const nr = st.reward === 'Double points' ? total(t) : nrPct(st.points);
+        return Math.min(nr, 999999999 - nrScor(t.score));
+    }
+    function regulaPremiu() {
+        return st.reward === 'Double points' ? 'Double points: +100% din scorul total actual' : '+' + nrPct(st.points) + ' PCT / castigator';
+    }
+    function premii(h) {
+        return Array.isArray(h.awards) ? h.awards : h.winners.map(name => ({ name, points: nrScor(h.points) }));
+    }
+    function listaPremii(h) {
+        return premii(h).map(a => `<span class="chip score-chip">${escapeHtml(a.name)}: +${nrScor(a.points)} PCT${Number.isFinite(a.after) ? ' (' + a.before + ' → ' + a.after + ')' : ''}</span>`).join(' ');
+    }
+
     function readState() { try {
         const r = JSON.parse(localStorage.getItem(KEY));
         if (!r || !Array.isArray(r.challenges) || !Array.isArray(r.teams) || !Array.isArray(r.history))
@@ -2028,7 +2119,7 @@ button:disabled {
         if (!d) return;
         const a = d.querySelector('#proj-display');
         if (!a) return;
-        const v = JSON.stringify(st);
+        const v = projSig();
         if (v !== lastProj) {
             lastProj = v;
             a.innerHTML = renderProj(a);
@@ -2087,19 +2178,20 @@ button:disabled {
         }
     }
     function render() { if (PROJ) {
-        el('app').innerHTML = renderProj();
+        const v = projSig();
+        if (v !== lastProj) { lastProj = v; el('app').innerHTML = renderProj(); }
         updateLiveTime();
         return;
     } el('app').innerHTML = '<div class="app">' + head() + ({ play: renderPlay, feud: renderFeud, questions: renderQuestions, challenges: renderChallenges, teams: renderTeams, scores: renderScores, history: renderHistory, settings: renderSettings }[pg] || renderPlay)() + `<footer class="footer">FACUT CU 3 PIXELI SI MULTA INCREDERE &nbsp; | &nbsp; ${st.challenges.length} CHALLENGE-URI (${st.challenges.filter(c => c.active).length} active) &nbsp; | &nbsp; datele se salveaza pe aparatul asta.</footer></div>`; renderModal(); syncProj(); updateLiveTime(); }
-    function renderPlay() { let r = st.round, c = r?.challenge || null; const next = st.schedule.mode === 'manual' ? 'MANUAL - nu apare singur' : st.nextAutoAt ? dateLabel(st.nextAutoAt) : 'dupa runda'; const s = st.schedule; return `<div class="row-heading"><div><h2 class="page-title">SIDE CHALLENGES <span class="accent">!!</span></h2><p class="page-lead">Controlezi challenge-ul de aici. Pe proiector se vad doar jocul, timpul si rezultatele confirmate.</p></div><div class="buttons"><span class="schedule-badge">URMATORUL: ${escapeHtml(next)}</span><button class="btn blue" data-action="nav" data-view="feud">← INAPOI LA CE SPUN EESTEC-ERII?</button></div></div><section class="dashboard"><aside class="panel"><h3 class="panel-title">CONTROL PANEL <span class="small-stamp">100% real</span></h3><label class="field-name" for="mode-quick">MOD DE APARITIE</label><select id="mode-quick" class="select" data-change="quick-mode"><option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>Manual, il pornesc eu</option><option value="fixed" ${s.mode === 'fixed' ? 'selected' : ''}>Auto / interval fix</option><option value="random" ${s.mode === 'random' ? 'selected' : ''}>Auto / interval random</option></select>${s.mode !== 'manual' ? `<div class="hint-tape">Urmatorul challenge apare automat cat timp aplicatia sta deschisa. Pe PC ai si lansator separat.</div><button class="btn sm" data-action="nav" data-view="settings">MODIFICA INTERVALUL</button>` : `<div class="hint-tape">Este pe manual. Nu sare nimica pe ecran cand nu vrei tu. (probabil)</div>`}<hr class="rule"><div class="stat">CHALLENGE-URI DISPONIBILE <strong>${st.challenges.filter(c => c.active).length}</strong></div><div class="stat">ECHIPE INSCRISE <strong>${st.teams.length}</strong></div><div class="stat">RUNDE TERMINATE <strong>${st.history.length}</strong></div><hr class="rule"><label class="field-name" for="reward-quick">RECOMPENSA / PUNISH</label><select id="reward-quick" data-change="quick-reward" class="select">${['Double points', '1 hint gratis', 'Handicap pt cine iese', 'Doar gloria', 'Alt premiu decis pe loc'].map(x => `<option ${x === st.reward ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select><p class="help">Premiul se trece in istoric dupa ce ai ales castigatorii. Castigatorii primesc ${pctRunda()} PCT; echipele iesite primesc 0.</p></aside><section class="panel big-panel"><div class="machine-label">${c ? '! CHALLENGE TRAS LA SORTI !' : '? CE PICA AZI ?'}</div><h3 class="challenge-name">${c ? escapeHtml(c.name) : 'APASA RANDOM ↓'}</h3><p class="challenge-desc">${c ? escapeHtml(c.description) : 'Nimica inca. Apasa butonul mare si calculatorul alege unu.'}</p><div class="info-chips">${c ? categoryChip(c) + difficultyChip(c) + timeChip(c) : '<span class="chip cat">10 IDEI DIN PDF</span><span class="chip easy">HAI LA JOC</span>'}</div><div class="timer-box ${r ? (r.expired ? 'done' : r.running ? 'live' : '') : ''}"><div class="timer-nums" id="timer-digits">${durationHuman(r ? r.remainingMs : 45000)}</div><div class="timer-label" id="timer-phase">${r ? (r.expired ? 'TIMPU S-A GATAT!!' : r.running ? 'SE JOACA ACUMA' : 'PAUZA / PREGATIRE') : 'CRONOMETRU IN ASTEPTARE'}</div><div class="progress"><div class="bar" id="timer-bar" style="width:${r ? (r.remainingMs / (r.duration * 1000) * 100).toFixed(1) : 100}%"></div></div></div>${r ? `<div class="buttons"><button class="btn ${r.running ? 'lav' : 'green'} row-btn" data-action="toggle-timer" ${r.expired ? 'disabled' : ''}>${r.running ? '❚❚ PAUZA' : '▶ ' + (r.remainingMs === r.duration * 1000 ? 'START' : 'CONTINUA')}</button><button class="btn blue" data-action="reset-timer">↺ RESET</button><button class="btn red" data-action="end-now">✓ FINALIZEAZA</button></div><div class="buttons"><button class="btn sm" data-action="cancel-round">X ANULEAZA RUNDA</button><button class="btn sm pink" data-action="open-results">ECHIPE / REZULTATE</button></div>` : `<button class="btn primary full" style="font-size:20px;min-height:67px;transform:rotate(-1deg)" data-action="random">🎲 DA-I RANDOM !!!</button><div class="buttons"><button class="btn sm blue" data-action="nav" data-view="challenges">ALEGE TU UN CHALLENGE</button></div>`}<div class="machine-bottom"><span class="scribble">↳ nu apasa de doua ori. sau da?</span><span class="counter">Runda #${st.history.length + 1}</span></div></section><aside class="panel"><h3 class="panel-title">ECHIPE IN JOC <span class="small-stamp">LIVE</span></h3>${st.teams.length ? st.teams.map(t => `<div class="team-mini"><div><b><span class="team-bullet" style="background:${COLORS[t.color] || COLORS.banana}"></span>${escapeHtml(t.name)}</b><small>${t.members.length} coechipieri</small><span class="chip score-chip">${t.score} PCT</span></div>${r ? statusButtons(t.id, r.statuses[t.id]) : '<span class="chip">PREGATIT</span>'}</div>`).join('') : '<div class="empty-mini">Nu avem echipe. Adauga una!</div>'}${r ? `<p class="help">Poti bifa RAMAS sau IESIT oricand. Dupa timer, confirmam final toti.</p><button class="btn sm full blue" data-action="open-results">VERIFICA TOATE ECHIPELE</button>` : `<button class="btn sm full green" data-action="team-add">+ BAGA O ECHIPA</button>`}<div class="sidebar-meta"><h3 class="panel-title">ULTIMA RUNDA</h3>${lastResult()}</div></aside></section>`; }
+    function renderPlay() { let r = st.round, c = r?.challenge || null; const next = st.schedule.mode === 'manual' ? 'MANUAL - nu apare singur' : st.nextAutoAt ? dateLabel(st.nextAutoAt) : 'dupa runda'; const s = st.schedule; return `<div class="row-heading"><div><h2 class="page-title">SIDE CHALLENGES <span class="accent">!!</span></h2><p class="page-lead">Controlezi challenge-ul de aici. Pe proiector se vad doar jocul, timpul si rezultatele confirmate.</p></div><div class="buttons"><span class="schedule-badge">URMATORUL: ${escapeHtml(next)}</span><button class="btn blue" data-action="nav" data-view="feud">← INAPOI LA CE SPUN EESTEC-ERII?</button></div></div><section class="dashboard"><aside class="panel"><h3 class="panel-title">CONTROL PANEL <span class="small-stamp">100% real</span></h3><label class="field-name" for="mode-quick">MOD DE APARITIE</label><select id="mode-quick" class="select" data-change="quick-mode"><option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>Manual, il pornesc eu</option><option value="fixed" ${s.mode === 'fixed' ? 'selected' : ''}>Auto / interval fix</option><option value="random" ${s.mode === 'random' ? 'selected' : ''}>Auto / interval random</option></select>${s.mode !== 'manual' ? `<div class="hint-tape">Urmatorul challenge apare automat cat timp aplicatia sta deschisa. Pe PC ai si lansator separat.</div><button class="btn sm" data-action="nav" data-view="settings">MODIFICA INTERVALUL</button>` : `<div class="hint-tape">Este pe manual. Nu sare nimica pe ecran cand nu vrei tu. (probabil)</div>`}<hr class="rule"><div class="stat">CHALLENGE-URI DISPONIBILE <strong>${st.challenges.filter(c => c.active).length}</strong></div><div class="stat">ECHIPE INSCRISE <strong>${st.teams.length}</strong></div><div class="stat">RUNDE TERMINATE <strong>${st.history.length}</strong></div><hr class="rule"><label class="field-name" for="reward-quick">RECOMPENSA / PUNISH</label><select id="reward-quick" data-change="quick-reward" class="select">${['Double points', '1 hint gratis', 'Handicap pt cine iese', 'Doar gloria', 'Alt premiu decis pe loc'].map(x => `<option ${x === st.reward ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select><p class="help">Premiul se trece in istoric dupa ce ai ales castigatorii. ${regulaPremiu()}; echipele iesite primesc 0. Premiul ramane secret pe proiector pana la confirmare.</p></aside><section class="panel big-panel"><div class="machine-label">${c ? '! CHALLENGE TRAS LA SORTI !' : '? CE PICA AZI ?'}</div><h3 class="challenge-name">${c ? escapeHtml(c.name) : 'APASA RANDOM ↓'}</h3><p class="challenge-desc">${c ? escapeHtml(c.description) : 'Nimica inca. Apasa butonul mare si calculatorul alege unu.'}</p><div class="info-chips">${c ? categoryChip(c) + difficultyChip(c) + timeChip(c) : '<span class="chip cat">10 IDEI DIN PDF</span><span class="chip easy">HAI LA JOC</span>'}</div><div class="timer-box ${r ? (r.expired ? 'done' : r.running ? 'live' : '') : ''}"><div class="timer-nums" id="timer-digits">${durationHuman(r ? r.remainingMs : 45000)}</div><div class="timer-label" id="timer-phase">${r ? (r.expired ? 'TIMPU S-A GATAT!!' : r.running ? 'SE JOACA ACUMA' : 'PAUZA / PREGATIRE') : 'CRONOMETRU IN ASTEPTARE'}</div><div class="progress"><div class="bar" id="timer-bar" style="width:${r ? (r.remainingMs / (r.duration * 1000) * 100).toFixed(1) : 100}%"></div></div></div>${r ? `<div class="buttons"><button class="btn ${r.running ? 'lav' : 'green'} row-btn" data-action="toggle-timer" ${r.expired ? 'disabled' : ''}>${r.running ? '❚❚ PAUZA' : '▶ ' + (r.remainingMs === r.duration * 1000 ? 'START' : 'CONTINUA')}</button><button class="btn blue" data-action="reset-timer">↺ RESET</button><button class="btn red" data-action="end-now">✓ FINALIZEAZA</button></div><div class="buttons"><button class="btn sm" data-action="cancel-round">X ANULEAZA RUNDA</button><button class="btn sm pink" data-action="open-results">ECHIPE / REZULTATE</button></div>` : `<button class="btn primary full" style="font-size:20px;min-height:67px;transform:rotate(-1deg)" data-action="random">🎲 DA-I RANDOM !!!</button><div class="buttons"><button class="btn sm blue" data-action="nav" data-view="challenges">ALEGE TU UN CHALLENGE</button></div>`}<div class="machine-bottom"><span class="scribble">↳ nu apasa de doua ori. sau da?</span><span class="counter">Runda #${st.history.length + 1}</span></div></section><aside class="panel"><h3 class="panel-title">ECHIPE IN JOC <span class="small-stamp">LIVE</span></h3>${st.teams.length ? st.teams.map(t => `<div class="team-mini"><div><b><span class="team-bullet" style="background:${COLORS[t.color] || COLORS.banana}"></span>${escapeHtml(t.name)}</b><small>${t.members.length} coechipieri</small><span class="chip score-chip">${total(t)} PCT</span></div>${r ? statusButtons(t.id, r.statuses[t.id]) : '<span class="chip">PREGATIT</span>'}</div>`).join('') : '<div class="empty-mini">Nu avem echipe. Adauga una!</div>'}${r ? `<p class="help">Poti bifa RAMAS sau IESIT oricand. Dupa timer, confirmam final toti.</p><button class="btn sm full blue" data-action="open-results">VERIFICA TOATE ECHIPELE</button>` : `<button class="btn sm full green" data-action="team-add">+ BAGA O ECHIPA</button>`}<div class="sidebar-meta"><h3 class="panel-title">ULTIMA RUNDA</h3>${lastResult()}</div></aside></section>`; }
     function statusButtons(id, v) { return `<div class="status-buttons"><button type="button" class="yes ${v === 'in' ? 'sel' : ''}" data-action="set-status" data-team="${escapeHtml(id)}" data-status="in" aria-pressed="${v === 'in'}">RAMAS</button><button type="button" class="no ${v === 'out' ? 'sel' : ''}" data-action="set-status" data-team="${escapeHtml(id)}" data-status="out" aria-pressed="${v === 'out'}">IESIT</button></div>`; }
     function lastResult() { const h = st.history[0]; if (!h)
         return '<p class="help">Inca nu avem rezultate, ca n-am jucat.</p>'; return `<div class="winner">★ ${h.winners.length ? escapeHtml(h.winners.join(', ')) : 'Nici un castigator'}</div><p class="help">${escapeHtml(h.name)} | ${escapeHtml(dateLabel(h.endedAt))}</p>`; }
     function renderChallenges() { return `<div class="row-heading"><div><h2 class="page-title">LISTA CU CHALLENGE-URI</h2><p class="page-lead">Editare, stergere, pauza si adaugare. ${st.challenges.length} in total, direct din PDF + ce mai pui tu.</p></div><div class="buttons"><button class="btn primary" data-action="challenge-add">+ CHALLENGE NOU</button><button class="btn sm blue" data-action="reset-challenges">REINC. DIN PDF</button></div></div><div class="summary-cards"><div class="summary-box"><div class="summary-value">${st.challenges.length}</div><div class="summary-text">CHALLENGE-URI</div></div><div class="summary-box"><div class="summary-value">${st.challenges.filter(c => c.difficulty === 'easy').length}</div><div class="summary-text">USOARE / VERZI</div></div><div class="summary-box"><div class="summary-value">${st.challenges.filter(c => c.difficulty === 'hard').length}</div><div class="summary-text">GRELE / ROSII</div></div></div>${st.challenges.length ? `<div class="list-grid">${st.challenges.map((c, i) => `<article class="card item-card ${c.active ? '' : 'is-off'}"><div class="item-top"><div class="eyebrow">#${String(i + 1).padStart(2, '0')} ${c.active ? '● ACTIV' : '○ OPRIT'}</div><span class="chip ${c.active ? 'easy' : 'hard'}">${c.active ? 'IN SAC' : 'PAUZAT'}</span></div><h3>${escapeHtml(c.name)}</h3><p>${escapeHtml(c.description)}</p><div class="row-meta">${categoryChip(c)}${difficultyChip(c)}${timeChip(c)}</div><div class="row-actions"><button class="btn sm green" data-action="select-challenge" data-id="${escapeHtml(c.id)}" ${!c.active || !!st.round ? 'disabled' : ''}>▶ JOACA</button><button class="btn sm blue" data-action="challenge-edit" data-id="${escapeHtml(c.id)}">✎ EDIT</button><button class="btn sm" data-action="challenge-toggle" data-id="${escapeHtml(c.id)}">${c.active ? 'OPRESTE' : 'ACTIVEAZA'}</button><button class="btn sm red" data-action="challenge-delete" data-id="${escapeHtml(c.id)}">X</button></div></article>`).join('')}</div>` : '<div class="nothing"><div class="big">:(</div><p>Nu mai ai challenge-uri. Adauga ceva.</p></div>'}`; }
-    function renderTeams() { return `<div class="row-heading"><div><h2 class="page-title">ECHIPE + COECHIPIERI</h2><p class="page-lead">Poti pune oricate echipe vrei. Pentru fiecare alegem daca a ramas sau a iesit.</p></div><button class="btn primary" data-action="team-add">+ ECHIPA NOUA</button></div>${st.teams.length ? `<div class="team-list">${st.teams.map((t, i) => `<article class="card team-card" style="border-top:10px solid ${COLORS[t.color] || COLORS.banana}"><div class="eyebrow">ECHIPA NR. ${i + 1}</div><h3>${escapeHtml(t.name)}</h3><div class="score-line"><span class="score-number">${t.score} PCT</span><button class="btn sm blue" data-action="nav" data-view="scores">CLASAMENT</button></div><div class="member-count">${t.members.length} COECHIPIERI IN ECHIPA</div><div>${t.members.map(n => `<span class="member-chip">${escapeHtml(n)}</span>`).join('') || '<span class="muted">Nimeni inscris momentan</span>'}</div>${st.round ? `<p>${statusButtons(t.id, st.round.statuses[t.id])}</p>` : ''}<div class="row-actions"><button class="btn sm blue" data-action="team-edit" data-id="${escapeHtml(t.id)}">✎ EDIT ECHIPA</button><button class="btn sm red" data-action="team-delete" data-id="${escapeHtml(t.id)}">X STERGE</button></div></article>`).join('')}</div>` : '<div class="nothing"><div class="big">☆</div><p>Nici o echipa?! Pai cu cine ne jucam?</p><button class="btn primary" data-action="team-add">ADAUGA PRIMA ECHIPA</button></div>'}`; }
+    function renderTeams() { return `<div class="row-heading"><div><h2 class="page-title">ECHIPE + COECHIPIERI</h2><p class="page-lead">Poti pune oricate echipe vrei. Pentru fiecare alegem daca a ramas sau a iesit.</p></div><button class="btn primary" data-action="team-add">+ ECHIPA NOUA</button></div>${st.teams.length ? `<div class="team-list">${st.teams.map((t, i) => `<article class="card team-card" style="border-top:10px solid ${COLORS[t.color] || COLORS.banana}"><div class="eyebrow">ECHIPA NR. ${i + 1}</div><h3>${escapeHtml(t.name)}</h3><div class="score-line"><span class="score-number">${total(t)} PCT</span><button class="btn sm blue" data-action="nav" data-view="scores">CLASAMENT</button></div><div class="member-count">${t.members.length} COECHIPIERI IN ECHIPA</div><div>${t.members.map(n => `<span class="member-chip">${escapeHtml(n)}</span>`).join('') || '<span class="muted">Nimeni inscris momentan</span>'}</div>${st.round ? `<p>${statusButtons(t.id, st.round.statuses[t.id])}</p>` : ''}<div class="row-actions"><button class="btn sm blue" data-action="team-edit" data-id="${escapeHtml(t.id)}">✎ EDIT ECHIPA</button><button class="btn sm red" data-action="team-delete" data-id="${escapeHtml(t.id)}">X STERGE</button></div></article>`).join('')}</div>` : '<div class="nothing"><div class="big">☆</div><p>Nici o echipa?! Pai cu cine ne jucam?</p><button class="btn primary" data-action="team-add">ADAUGA PRIMA ECHIPA</button></div>'}`; }
     function renderScores() {
-        const a = st.teams.slice().sort((a, b) => b.score - a.score);
-        return `<div class="row-heading"><div><h2 class="page-title">CLASAMENTUL ECHIPELOR</h2><p class="page-lead">Scor total, actualizat dupa fiecare runda. Poti corecta manual punctele.</p></div><div class="buttons"><button class="btn red" data-action="scores-reset" ${a.length ? '' : 'disabled'}>RESET SCORURI</button></div></div><div class="notice">${nrPct(st.points)} PCT / castigator. Double points: ${nrPct(st.points) * 2} PCT. Echipele iesite: 0 PCT.</div>${a.length ? `<div class="score-table">${a.map(t => `<article class="card score-row" style="border-left:10px solid ${COLORS[t.color] || COLORS.banana}"><div class="score-name"><div class="eyebrow">LOCUL ${a.findIndex(x => x.score === t.score) + 1}</div><h3>${escapeHtml(t.name)}</h3></div><div class="score-line"><span class="score-number">${t.score} PCT</span><button class="btn sm red" data-action="score-minus" data-id="${escapeHtml(t.id)}" aria-label="Scade un punct" ${t.score === 0 ? 'disabled' : ''}>-1</button><button class="btn sm green" data-action="score-plus" data-id="${escapeHtml(t.id)}" aria-label="Adauga un punct">+1</button><button class="btn sm blue" data-action="team-edit" data-id="${escapeHtml(t.id)}">EDIT</button></div></article>`).join('')}</div>` : '<div class="nothing"><p>Nu ai echipe in clasament.</p><button class="btn primary" data-action="team-add">ADAUGA ECHIPA</button></div>'}`;
+        const a = st.teams.slice().sort((a, b) => total(b) - total(a));
+        return `<div class="row-heading"><div><h2 class="page-title">CLASAMENTUL ECHIPELOR</h2><p class="page-lead">Scor total = punctele din intrebari + punctele Side Challenges / ajustari manuale.</p></div><div class="buttons"><button class="btn red" data-action="scores-reset" ${a.length ? '' : 'disabled'}>RESET BONUSURI</button></div></div><div class="notice">${nrPct(st.points)} PCT / castigator. Double points: +100% din scorul total actual. Echipele iesite: 0 PCT.</div>${a.length ? `<div class="score-table">${a.map(t => `<article class="card score-row" style="border-left:10px solid ${COLORS[t.color] || COLORS.banana}"><div class="score-name"><div class="eyebrow">LOCUL ${a.findIndex(x => total(x) === total(t)) + 1}</div><h3>${escapeHtml(t.name)}</h3></div><div class="score-line"><span class="score-number">${total(t)} PCT</span><button class="btn sm red" data-action="score-minus" data-id="${escapeHtml(t.id)}" aria-label="Scade un punct" ${t.score === 0 ? 'disabled' : ''}>-1</button><button class="btn sm green" data-action="score-plus" data-id="${escapeHtml(t.id)}" aria-label="Adauga un punct">+1</button><button class="btn sm blue" data-action="team-edit" data-id="${escapeHtml(t.id)}">EDIT</button></div></article>`).join('')}</div>` : '<div class="nothing"><p>Nu ai echipe in clasament.</p><button class="btn primary" data-action="team-add">ADAUGA ECHIPA</button></div>'}`;
     }
     function modificaScor(id, nr) {
         const t = st.teams.find(x => x.id === id);
@@ -2135,7 +2227,7 @@ button:disabled {
     function roundName(r) { const n = st.cup.rounds.length - r; return n === 1 ? 'FINALA' : n === 2 ? 'SEMIFINALE' : n === 3 ? 'SFERTURI' : 'RUNDA ' + (r + 1); }
     function teamName(id) { return st.teams.find(t => t.id === id)?.name || '?'; }
     function teamColor(id) { return COLORS[st.teams.find(t => t.id === id)?.color] || COLORS.banana; }
-    function pts(m, id) { return Object.values(m.res).reduce((s, r) => s + (r.team === id ? nrScor(r.pts) : 0), 0); }
+    function pts(m, id) { return Object.values(m.res).reduce((s, r) => s + (r.team === id ? nrScor(r.pts) : 0), 0) + nrScor(m.bonus?.[id]); }
     function feudQ() { return st.questions.find(q => q.id === st.feud.q) || null; }
     function feudTurn() { const m = curMatch(), t = st.feud.turn; return m ? (t === m.a || t === m.b ? t : m.a) : null; }
     function other(id) { const m = curMatch(); return id === m.a ? m.b : m.a; }
@@ -2286,28 +2378,44 @@ button:disabled {
         const sa = pts(m, m.a), sb = pts(m, m.b), win = id => `<button type="button" class="btn ${(id === m.a ? sa > sb : sb > sa) ? 'primary' : ''}" data-action="match-win" data-id="${escapeHtml(id)}" ${pending() ? 'disabled' : ''}>★ ${escapeHtml(teamName(id))} CASTIGA MECIUL</button>`;
         return `<div class="row-heading"><div><h2 class="page-title">${roundName(roundOf(m))}: ${escapeHtml(teamName(m.a))} <span class="accent">VS</span> ${escapeHtml(teamName(m.b))}</h2><p class="page-lead">Taste: 1-8 = raspuns bun${st.cup.confirm ? ' (apasa de 2 ori)' : ''}, X = gresit, ESC = anuleaza.</p></div><div class="buttons"><button class="btn blue" data-action="cup-show">📽 PE PROIECTOR: ${st.cup.show === 'bracket' ? 'BRACKET → ARATA TABLA' : 'TABLA → ARATA BRACKET'}</button><button class="btn pink" data-action="nav" data-view="play">▶ SIDE CHALLENGE${st.round ? ' IN CURS' : ''}</button><button class="btn sm" data-action="match-leave">← INAPOI LA BRACKET</button></div></div><div class="match-bar">${team(m.a)}<div class="match-mid">INTREBAREA<br><b>${m.qs.length} / ${st.cup.per}</b></div>${team(m.b)}</div><div class="console"><section class="panel">${board}</section><aside class="panel"><h3 class="panel-title">ALEGE INTREBAREA <span class="small-stamp">${free.length} LIBERE</span></h3><button type="button" class="btn primary full" data-action="q-random" ${free.length && !pending() ? '' : 'disabled'}>🎲 INTREBARE RANDOM NEFOLOSITA</button><div class="c-list">${list}</div><button type="button" class="btn sm full" data-action="nav" data-view="questions">✎ ADAUGA / EDITEAZA INTREBARI</button></aside></div><section class="panel match-end"><h3 class="panel-title">GATA MECIUL? ${m.qs.length >= st.cup.per ? '<span class="small-stamp">AU FOST TOATE INTREBARILE</span>' : ''}</h3><div class="buttons">${win(m.a)}${win(m.b)}</div><p class="help">${pending() ? 'Da intai punctele pentru intrebarea de pe tabla. ' : ''}Castigatorul merge mai departe in bracket. Nu se poate anula dupa confirmare.</p></section>`;
     }
-    function renderSideProj() {
+    function projSig() {
+        if (st.screen !== 'side') return JSON.stringify(st);
+        const r = st.round;
+        if (r) return JSON.stringify(['side', r.id, r.challenge, r.duration, r.running, r.expired, r.running ? r.endsAt : r.remainingMs]);
+        return JSON.stringify(['side', st.history.find(h => h.id === st.sideResult) || null]);
+    }
+    function sideConfetti() {
+        const a = ['var(--pink)', 'var(--yellow)', 'var(--blue)', 'var(--green)', 'var(--lav)'];
+        return `<div class="side-confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37 + 4) % 100}%;--c:${a[i % a.length]};--d:${i % 7 * .09}s;--r:${i * 47}deg;--s:${9 + i % 4 * 5}px"></i>`).join('')}</div>`;
+    }
+    function renderSideProj(root) {
         const r = st.round, c = r?.challenge, h = !r ? st.history.find(x => x.id === st.sideResult) : null;
-        const key = 'side-' + (r?.id || h?.id || 'ready') + (h ? '-result' : ''), enter = key !== projKey ? 'enter' : '';
+        const key = 'side-' + (r?.id || h?.id || 'ready'), enter = key !== projKey ? 'enter' : '';
         projKey = key;
         const tag = '<h2 class="feud-name">SIDE CHALLENGES !!</h2>';
-        let html = '', label = '';
+        let html = '', label = '', cls = '';
         if (r && c) {
             const ms = r.running ? Math.max(0, r.endsAt - Date.now()) : r.remainingMs;
             const done = r.expired || ms <= 0;
+            cls = done ? 'side-done' : r.running ? 'side-live' : 'side-ready';
             label = 'RUNDA #' + (st.history.length + 1);
-            html = `<div class="machine-label">! CHALLENGE TRAS LA SORTI !</div><h3 class="challenge-name">${escapeHtml(c.name)}</h3><p class="challenge-desc">${escapeHtml(c.description)}</p><div class="info-chips">${categoryChip(c)}${difficultyChip(c)}${timeChip(c)}<span class="chip easy">+${pctRunda()} PCT / CASTIGATOR</span></div><div class="timer-box ${done ? 'done' : r.running ? 'live' : ''}" id="side-timer"><div class="timer-nums" id="timer-digits">${durationHuman(ms)}</div><div class="timer-label" id="timer-phase">${done ? 'TIMPU S-A GATAT!!' : r.running ? 'SE JOACA ACUMA' : ms === r.duration * 1000 ? 'PREGATITI-VA!' : 'PAUZA'}</div><div class="progress"><div class="bar" id="timer-bar" style="width:${Math.max(0,Math.min(100,ms / (r.duration * 1000) * 100))}%"></div></div></div><div class="notice">${done ? 'ASTEPTAM REZULTATELE' : 'PREMIU: ' + escapeHtml(st.reward)}</div>`;
+            html = `<div class="machine-label">! CHALLENGE TRAS LA SORTI !</div><h3 class="challenge-name">${escapeHtml(c.name)}</h3><p class="challenge-desc">${escapeHtml(c.description)}</p><div class="info-chips">${categoryChip(c)}${difficultyChip(c)}${timeChip(c)}</div><div class="timer-box ${done ? 'done' : r.running ? 'live' : ''} ${r.running && ms <= 10000 && !done ? 'urgent' : ''}" id="side-timer"><div class="timer-nums" id="timer-digits">${durationHuman(ms)}</div><div class="timer-label" id="timer-phase">${done ? 'TIMPU S-A GATAT!!' : r.running ? 'SE JOACA ACUMA' : ms === r.duration * 1000 ? 'PREGATITI-VA!' : 'PAUZA'}</div><div class="progress"><div class="bar" id="timer-bar" style="width:${Math.max(0, Math.min(100, ms / (r.duration * 1000) * 100))}%"></div></div></div><div class="notice side-status">${done ? 'ASTEPTAM REZULTATELE' : r.running ? 'HAI, HAI, HAI!' : 'PREMIUL RAMANE SECRET!'}</div>`;
         } else if (h) {
-            label = 'REZULTATE';
-            html = `<div class="machine-label">${escapeHtml(h.name)}</div><div class="win-banner"><div class="eyebrow">★ REZULTATELE RUNDEI ★</div><h3>${h.winners.length ? 'AVEM CASTIGATORI!' : 'NU A RAMAS NIMENI :('}</h3></div><div class="side-winners">${h.winners.map(n => `<div class="side-winner">★ ${escapeHtml(n)} · +${nrScor(h.points)} PCT</div>`).join('')}</div><div class="notice">PREMIU: ${escapeHtml(h.reward || 'Doar gloria')}</div>`;
+            label = 'REZULTATE'; cls = 'side-result';
+            const a = premii(h);
+            html = `${h.winners.length && enter ? sideConfetti() : ''}<div class="machine-label">${escapeHtml(h.name)}</div><div class="win-banner"><div class="eyebrow">★ REZULTATELE RUNDEI ★</div><h3>${h.winners.length ? 'AVEM CASTIGATORI!' : 'NU A RAMAS NIMENI :('}</h3></div><div class="side-winners">${a.map((t, i) => `<div class="side-winner" style="--i:${Math.min(i, 8)};--c:${COLORS[t.color] || COLORS.green}"><span>★ ${escapeHtml(t.name)}</span><strong>+${nrScor(t.points)} PCT</strong>${Number.isFinite(t.after) ? `<small>${t.before} → <b data-side-score="${i}">${t.after}</b> PCT TOTAL</small>` : ''}</div>`).join('')}</div><div class="notice side-reward"><span>PREMIUL DEZVALUIT</span><strong>${escapeHtml(h.reward || 'Doar gloria')}</strong></div>`;
+            if (enter) queueMicrotask(() => a.forEach((t, i) => {
+                if (Number.isFinite(t.after)) countUp(root.querySelector('[data-side-score="' + i + '"]'), t.before, t.after);
+            }));
         } else {
-            label = 'PREGATIRE';
-            html = '<div class="machine-label">? CE PICA AZI ?</div><h3 class="challenge-name">SIDE CHALLENGE <span class="accent">!!</span></h3><p class="challenge-desc">Pregatiti-va! Urmeaza un challenge.</p><div class="notice">🎲 ASTEPTAM ALEGEREA CHALLENGE-ULUI</div>';
+            label = 'PREGATIRE'; cls = 'side-idle';
+            html = '<div class="machine-label">? CE PICA AZI ?</div><div class="side-dice" aria-hidden="true">⚄</div><h3 class="challenge-name">SIDE CHALLENGE <span class="accent">!!</span></h3><p class="challenge-desc">Pregatiti-va! Urmeaza un challenge.</p><div class="notice side-status">🎲 ASTEPTAM ALEGEREA CHALLENGE-ULUI</div>';
         }
-        return `<div class="proj side-proj ${enter}"><div class="proj-head">${tag}<span class="proj-round">${label}</span></div><section class="side-stage">${html}</section></div>`;
+        return `<div class="proj side-proj ${cls} ${enter}"><div class="proj-head">${tag}<span class="proj-round">${label}</span></div><section class="side-stage">${html}</section></div>`;
     }
+
     function renderProj(root = document) {
-        if (st.screen === 'side') { seen = null; return renderSideProj(); }
+        if (st.screen === 'side') { seen = null; return renderSideProj(root); }
         const m = curMatch(), q = feudQ(), show = !m || st.cup.show === 'bracket' ? 'bracket' : q ? 'board' : 'vs';
         const key = show + (m?.id || '') + (q?.id || ''), enter = key !== projKey ? 'enter' : '';
         projKey = key;
@@ -2347,8 +2455,8 @@ button:disabled {
         if (st.feud.q === q.id) st.feud = newFeud(q.id, st.feud.turn);
         const ok = save(); closeModal(); render(); notify(ok ? 'Intrebare salvata!' : 'Intrebarea e doar temporara! Deschide aplicatia prin HTTPS pentru salvare.');
     }
-    function renderHistory() { return `<div class="row-heading"><div><h2 class="page-title">CINE O CASTIGAT ?</h2><p class="page-lead">Arhiva cu toate rundele finalizate. Castigatorii si eliminatii raman aici.</p></div><div class="buttons"><button class="btn blue" data-action="backup-export">↓ SALVEAZA JSON</button><button class="btn sm red" data-action="history-clear">STERGE ISTORICU</button></div></div>${st.history.length ? `<div class="history-list">${st.history.map((h, i) => `<article class="card history-card"><div class="history-header"><div><div class="eyebrow">RUNDA #${st.history.length - i} • ${escapeHtml(dateLabel(h.endedAt))} • ${h.duration} SEC</div><h3 class="history-title">${escapeHtml(h.name)}</h3></div><span class="chip ${h.difficulty === 'hard' ? 'hard' : 'easy'}">${h.difficulty === 'hard' ? 'GREU' : 'USOR'}</span></div><div class="winner">★ A RAMAS: ${h.winners.length ? escapeHtml(h.winners.join(' + ')) : 'NIMENI'}</div><p>${h.losers?.length ? `<span class="loss">IESITI: ${escapeHtml(h.losers.join(', '))}</span>` : 'Nici o echipa n-o iesit.'}</p><p class="help">PREMIU: ${escapeHtml(h.reward || 'Doar gloria')}</p>${h.points != null ? `<div class="chip score-chip">+${nrScor(h.points)} PCT / CASTIGATOR</div>` : ''}</article>`).join('')}</div>` : '<div class="nothing"><div class="big">📜</div><p>N-ai rezultate. Hai la prima runda!</p><button class="btn primary" data-action="nav" data-view="play">JOACA ACUM</button></div>'}`; }
-    function renderSettings() { const s = st.schedule; return `<div class="row-heading"><div><h2 class="page-title">SETARI (NU STRICA)</h2><p class="page-lead">Automatic, manual, interval random, sunet si backup. Ce vrei tu.</p></div></div><div class="settings-grid"><section class="panel"><h3 class="panel-title">CAND SA APARA ?</h3><form id="settings-form" class="form-stack" action="javascript:void(0)" onsubmit="return false"><div><label class="field-name" for="settings-mode">MODUL DE RULARE</label><select class="select" id="settings-mode" name="mode"><option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>Manual - doar cand apas</option><option value="fixed" ${s.mode === 'fixed' ? 'selected' : ''}>Auto - la interval fix</option><option value="random" ${s.mode === 'random' ? 'selected' : ''}>Auto - intervale random</option></select></div><div><label class="field-name" for="fixed">INTERVAL FIX (minute)</label><input class="field" name="fixed" id="fixed" type="number" min="1" max="1440" value="${s.fixed}" required></div><div class="inline-fields"><div><label class="field-name" for="min">MIN RANDOM (min)</label><input class="field" id="min" name="min" type="number" min="1" max="1440" value="${s.min}" required></div><div><label class="field-name" for="max">MAX RANDOM (min)</label><input class="field" id="max" name="max" type="number" min="1" max="1440" value="${s.max}" required></div></div><div><label class="field-name" for="points">PUNCTE / CASTIGATOR</label><input class="field" id="points" name="points" type="number" min="1" max="1000" step="1" value="${st.points}" required><div class="help">Double points dubleaza acest punctaj. Modificarile se aplica rundelor viitoare finalizate.</div></div><label class="toggle-line"><input name="sound" type="checkbox" ${st.sound ? 'checked' : ''}> Sunete (cronometru + Ce spun EESTEC-erii?)</label><button class="btn primary" type="button" data-action="save-settings">SALVEAZA MODIFICARILE</button></form><div class="notice">ATENTIE! Programarea din browser functioneaza cat timp pagina sta deschisa. Pentru aparitii pe PC cand nu este deschisa, foloseste lansatorul AUTOMAT din pachetul Windows.</div></section><section class="panel"><h3 class="panel-title">BACKUP SI ALTCEVA</h3><p class="modal-info">Aplicatia isi salveaza automat echipele, challenge-urile si istoricul local pe dispozitivul folosit. Nu e cont online, deci alte telefoane nu se sincronizeaza singure.</p><div class="buttons"><button class="btn green" data-action="backup-export">↓ EXPORT DATE .JSON</button><button class="btn blue" data-action="backup-import">↑ IMPORT DATE .JSON</button></div><hr class="rule"><h3 class="panel-title">INFORMARE IMPORTANTA!</h3><p class="modal-info">Challenge-urile din PDF: 10 total, 8 verzi si 2 rosii. Durata sugerata: intre 30 si 60 de secunde. Premiile pot fi hint-uri, double points sau handicap.</p><div class="hint-tape">Daca stergi datele, chiar se sterg. Nu este un buton de undo magic.</div><div class="buttons"><button class="btn red" data-action="factory-reset">RESET TOATA APLICATIA</button></div><p class="help">Versiune web: HTML local, merge offline. Pe telefon este responsive; pentru instalare ca PWA, publica fisierle pe HTTPS.</p></section></div>`; }
+    function renderHistory() { return `<div class="row-heading"><div><h2 class="page-title">CINE O CASTIGAT ?</h2><p class="page-lead">Arhiva cu toate rundele finalizate. Castigatorii si eliminatii raman aici.</p></div><div class="buttons"><button class="btn blue" data-action="backup-export">↓ SALVEAZA JSON</button><button class="btn sm red" data-action="history-clear">STERGE ISTORICU</button></div></div>${st.history.length ? `<div class="history-list">${st.history.map((h, i) => `<article class="card history-card"><div class="history-header"><div><div class="eyebrow">RUNDA #${st.history.length - i} • ${escapeHtml(dateLabel(h.endedAt))} • ${h.duration} SEC</div><h3 class="history-title">${escapeHtml(h.name)}</h3></div><span class="chip ${h.difficulty === 'hard' ? 'hard' : 'easy'}">${h.difficulty === 'hard' ? 'GREU' : 'USOR'}</span></div><div class="winner">★ A RAMAS: ${h.winners.length ? escapeHtml(h.winners.join(' + ')) : 'NIMENI'}</div><p>${h.losers?.length ? `<span class="loss">IESITI: ${escapeHtml(h.losers.join(', '))}</span>` : 'Nici o echipa n-o iesit.'}</p><p class="help">PREMIU: ${escapeHtml(h.reward || 'Doar gloria')}</p>${Array.isArray(h.awards) || h.points != null ? listaPremii(h) : ''}</article>`).join('')}</div>` : '<div class="nothing"><div class="big">📜</div><p>N-ai rezultate. Hai la prima runda!</p><button class="btn primary" data-action="nav" data-view="play">JOACA ACUM</button></div>'}`; }
+    function renderSettings() { const s = st.schedule; return `<div class="row-heading"><div><h2 class="page-title">SETARI (NU STRICA)</h2><p class="page-lead">Automatic, manual, interval random, sunet si backup. Ce vrei tu.</p></div></div><div class="settings-grid"><section class="panel"><h3 class="panel-title">CAND SA APARA ?</h3><form id="settings-form" class="form-stack" action="javascript:void(0)" onsubmit="return false"><div><label class="field-name" for="settings-mode">MODUL DE RULARE</label><select class="select" id="settings-mode" name="mode"><option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>Manual - doar cand apas</option><option value="fixed" ${s.mode === 'fixed' ? 'selected' : ''}>Auto - la interval fix</option><option value="random" ${s.mode === 'random' ? 'selected' : ''}>Auto - intervale random</option></select></div><div><label class="field-name" for="fixed">INTERVAL FIX (minute)</label><input class="field" name="fixed" id="fixed" type="number" min="1" max="1440" value="${s.fixed}" required></div><div class="inline-fields"><div><label class="field-name" for="min">MIN RANDOM (min)</label><input class="field" id="min" name="min" type="number" min="1" max="1440" value="${s.min}" required></div><div><label class="field-name" for="max">MAX RANDOM (min)</label><input class="field" id="max" name="max" type="number" min="1" max="1440" value="${s.max}" required></div></div><div><label class="field-name" for="points">PUNCTE / CASTIGATOR</label><input class="field" id="points" name="points" type="number" min="1" max="1000" step="1" value="${st.points}" required><div class="help">Punctajul fix se aplica celorlalte recompense. Double points adauga scorul total deja acumulat de fiecare castigator.</div></div><label class="toggle-line"><input name="sound" type="checkbox" ${st.sound ? 'checked' : ''}> Sunete (cronometru + Ce spun EESTEC-erii?)</label><button class="btn primary" type="button" data-action="save-settings">SALVEAZA MODIFICARILE</button></form><div class="notice">ATENTIE! Programarea din browser functioneaza cat timp pagina sta deschisa. Pentru aparitii pe PC cand nu este deschisa, foloseste lansatorul AUTOMAT din pachetul Windows.</div></section><section class="panel"><h3 class="panel-title">BACKUP SI ALTCEVA</h3><p class="modal-info">Aplicatia isi salveaza automat echipele, challenge-urile si istoricul local pe dispozitivul folosit. Nu e cont online, deci alte telefoane nu se sincronizeaza singure.</p><div class="buttons"><button class="btn green" data-action="backup-export">↓ EXPORT DATE .JSON</button><button class="btn blue" data-action="backup-import">↑ IMPORT DATE .JSON</button></div><hr class="rule"><h3 class="panel-title">INFORMARE IMPORTANTA!</h3><p class="modal-info">Challenge-urile din PDF: 10 total, 8 verzi si 2 rosii. Durata sugerata: intre 30 si 60 de secunde. Premiile pot fi hint-uri, double points sau handicap.</p><div class="hint-tape">Daca stergi datele, chiar se sterg. Nu este un buton de undo magic.</div><div class="buttons"><button class="btn red" data-action="factory-reset">RESET TOATA APLICATIA</button></div><p class="help">Versiune web: HTML local, merge offline. Pe telefon este responsive; pentru instalare ca PWA, publica fisierle pe HTTPS.</p></section></div>`; }
     function renderModal() {
         const root = el('modal-root');
         if (!mod) {
@@ -2362,7 +2470,7 @@ button:disabled {
         }
         if (mod.type === 'team') {
             const t = st.teams.find(x => x.id === mod.id), isEdit = !!t;
-            html = `<div class="dialog-head"><h2 class="dialog-title">${isEdit ? 'EDITAM ECHIPA' : 'ECHIPA NOUA'} ♣</h2><button class="close-x" data-action="modal-close">X</button></div><form id="team-form" class="form-stack" action="javascript:void(0)" onsubmit="return false"><input name="id" type="hidden" value="${escapeHtml(t?.id || '')}"><div><label class="field-name">NUME ECHIPA</label><input class="field" name="name" required maxlength="70" placeholder="Ex: Echipa Papuc" value="${escapeHtml(t?.name || '')}"></div><div><label class="field-name">COECHIPIERI (UNU PE RAND SAU CU VIRGULA)</label><textarea class="area" name="members" placeholder="Ana&#10;Vlad&#10;Gigi">${escapeHtml(t?.members.join('\n') || '')}</textarea></div><div><label class="field-name">CULOARE STUPIDA DAR FRUMOASA</label><select class="select" name="color">${Object.keys(COLORS).map(x => `<option value="${x}" ${t?.color === x ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select></div><div><label class="field-name" for="team-score">SCOR TOTAL (PCT)</label><input class="field" id="team-score" name="score" type="number" min="0" max="999999999" step="1" value="${nrScor(t?.score)}" required></div><div class="form-actions"><button type="button" class="btn" data-action="modal-close">RENUNTA</button><button type="button" class="btn primary" data-action="save-team">SALVEAZA ECHIPA</button></div></form>`;
+            html = `<div class="dialog-head"><h2 class="dialog-title">${isEdit ? 'EDITAM ECHIPA' : 'ECHIPA NOUA'} ♣</h2><button class="close-x" data-action="modal-close">X</button></div><form id="team-form" class="form-stack" action="javascript:void(0)" onsubmit="return false"><input name="id" type="hidden" value="${escapeHtml(t?.id || '')}"><div><label class="field-name">NUME ECHIPA</label><input class="field" name="name" required maxlength="70" placeholder="Ex: Echipa Papuc" value="${escapeHtml(t?.name || '')}"></div><div><label class="field-name">COECHIPIERI (UNU PE RAND SAU CU VIRGULA)</label><textarea class="area" name="members" placeholder="Ana&#10;Vlad&#10;Gigi">${escapeHtml(t?.members.join('\n') || '')}</textarea></div><div><label class="field-name">CULOARE STUPIDA DAR FRUMOASA</label><select class="select" name="color">${Object.keys(COLORS).map(x => `<option value="${x}" ${t?.color === x ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select></div><div><label class="field-name" for="team-score">SCOR SIDE CHALLENGES / AJUSTARI (PCT)</label><input class="field" id="team-score" name="score" type="number" min="0" max="999999999" step="1" value="${nrScor(t?.score)}" required><div class="help">Puncte din intrebari: ${t ? pctIntrebari(t.id) : 0}. Scor total: ${t ? total(t) : 0}.</div></div><div class="form-actions"><button type="button" class="btn" data-action="modal-close">RENUNTA</button><button type="button" class="btn primary" data-action="save-team">SALVEAZA ECHIPA</button></div></form>`;
         }
         if (mod.type === 'question') {
             const q = st.questions.find(x => x.id === mod.id);
@@ -2377,12 +2485,12 @@ button:disabled {
             }
             wide = true;
             const lipsa = st.teams.filter(t => !r.statuses[t.id]);
-            html = `<div class="dialog-head"><h2 class="dialog-title">CINE A RAMAS IN JOC ?</h2><button class="close-x" data-action="modal-close">X</button></div><div class="modal-info"><b>${escapeHtml(r.challenge.name)}</b> | ${r.expired ? 'TIMPU S-A GATAT' : r.running ? 'CRONOMETRU MERGE' : 'CRONOMETRU IN PAUZA'} | ${r.duration} sec<br>Alege pentru fiecare echipa. Nu ghicim noi castigatorii.</div><div class="notice">RAMAS: +${pctRunda()} PCT | IESIT: +0 PCT</div><div class="result-choices">${st.teams.length ? st.teams.map(t => `<div class="result-choice"><div><b>${escapeHtml(t.name)}</b><div class="help">${t.members.map(escapeHtml).join(', ') || 'Fara membri'}</div><span class="chip score-chip">${t.score} PCT</span></div>${statusButtons(t.id, r.statuses[t.id])}</div>`).join('') : '<p class="notice">N-ai echipe adaugate, boss.</p>'}</div>${lipsa.length ? `<p class="notice">Mai trebuie bifate ${lipsa.length} echipe: ${escapeHtml(lipsa.map(t => t.name).join(', '))}.</p>` : '<p class="winner">✓ Toate echipele au raspuns!</p>'}${!r.expired ? '<p class="help">Poti bifa echipele acum, dar castigatorii apar abia dupa ce se termina timerul sau opresti runda manual.</p>' : ''}<div class="form-actions"><button class="btn blue" data-action="modal-close">MAI VERIFIC</button><button class="btn primary" data-action="finalize-round" ${lipsa.length || !st.teams.length || !r.expired ? 'disabled' : ''}>★ ARATA CASTIGATORII</button></div>`;
+            html = `<div class="dialog-head"><h2 class="dialog-title">CINE A RAMAS IN JOC ?</h2><button class="close-x" data-action="modal-close">X</button></div><div class="modal-info"><b>${escapeHtml(r.challenge.name)}</b> | ${r.expired ? 'TIMPU S-A GATAT' : r.running ? 'CRONOMETRU MERGE' : 'CRONOMETRU IN PAUZA'} | ${r.duration} sec<br>Alege pentru fiecare echipa. Nu ghicim noi castigatorii.</div><div class="notice">RAMAS: ${regulaPremiu()} | IESIT: +0 PCT</div><div class="result-choices">${st.teams.length ? st.teams.map(t => `<div class="result-choice"><div><b>${escapeHtml(t.name)}</b><div class="help">${t.members.map(escapeHtml).join(', ') || 'Fara membri'}</div><span class="chip score-chip">${total(t)} PCT</span><span class="chip easy">DACA RAMANE: +${pctRunda(t)} PCT</span></div>${statusButtons(t.id, r.statuses[t.id])}</div>`).join('') : '<p class="notice">N-ai echipe adaugate, boss.</p>'}</div>${lipsa.length ? `<p class="notice">Mai trebuie bifate ${lipsa.length} echipe: ${escapeHtml(lipsa.map(t => t.name).join(', '))}.</p>` : '<p class="winner">✓ Toate echipele au raspuns!</p>'}${!r.expired ? '<p class="help">Poti bifa echipele acum, dar castigatorii apar abia dupa ce se termina timerul sau opresti runda manual.</p>' : ''}<div class="form-actions"><button class="btn blue" data-action="modal-close">MAI VERIFIC</button><button class="btn primary" data-action="finalize-round" ${lipsa.length || !st.teams.length || !r.expired ? 'disabled' : ''}>★ ARATA CASTIGATORII</button></div>`;
         }
         if (mod.type === 'winner') {
             const h = mod.result;
             wide = true;
-            html = `<div class="dialog-head"><h2 class="dialog-title">GATA, AVEM CASTIGATORI!!!</h2><button class="close-x" data-action="modal-close">X</button></div><div class="win-banner"><div class="eyebrow">✳ ECHIPELE CARE A RAMAS ✳</div><h3>${h.winners.length ? escapeHtml(h.winners.join(' + ')) : 'NU A RAMAS NIMENI :('}</h3><div class="eyebrow">${escapeHtml(h.name)} • ${h.duration} SEC</div></div><div class="notice">PREMIU / PEDEAPSA: ${escapeHtml(h.reward)} | +${nrScor(h.points)} PCT / CASTIGATOR</div><p class="modal-info">Au iesit: ${h.losers?.length ? escapeHtml(h.losers.join(', ')) : 'nici o echipa'}. S-a salvat in istoric, pe bune.</p><div class="form-actions"><button class="btn blue" data-action="nav" data-view="scores">VEZI CLASAMENTUL</button><button class="btn blue" data-action="nav" data-view="history">VEZI ISTORICU</button><button class="btn primary" data-action="nav" data-view="feud">← INAPOI LA CE SPUN EESTEC-ERII?</button><button class="btn green" data-action="modal-close">INCA O RUNDA!</button></div>`;
+            html = `<div class="dialog-head"><h2 class="dialog-title">GATA, AVEM CASTIGATORI!!!</h2><button class="close-x" data-action="modal-close">X</button></div><div class="win-banner"><div class="eyebrow">✳ ECHIPELE CARE A RAMAS ✳</div><h3>${h.winners.length ? escapeHtml(h.winners.join(' + ')) : 'NU A RAMAS NIMENI :('}</h3><div class="eyebrow">${escapeHtml(h.name)} • ${h.duration} SEC</div></div><div class="notice">PREMIU / PEDEAPSA: ${escapeHtml(h.reward)}</div><div class="info-chips">${listaPremii(h)}</div><p class="modal-info">Au iesit: ${h.losers?.length ? escapeHtml(h.losers.join(', ')) : 'nici o echipa'}. S-a salvat in istoric, pe bune.</p><div class="form-actions"><button class="btn blue" data-action="nav" data-view="scores">VEZI CLASAMENTUL</button><button class="btn blue" data-action="nav" data-view="history">VEZI ISTORICU</button><button class="btn primary" data-action="nav" data-view="feud">← INAPOI LA CE SPUN EESTEC-ERII?</button><button class="btn green" data-action="modal-close">INCA O RUNDA!</button></div>`;
         }
         if (mod.type === 'confirm') {
             html = `<div class="dialog-head"><h2 class="dialog-title">SIGUR SIGUR ?!</h2><button class="close-x" data-action="modal-close">X</button></div><p class="modal-info">${escapeHtml(mod.message)}</p><div class="form-actions"><button class="btn" data-action="modal-close">NU, LASA</button><button class="btn red" data-action="confirm-yes">DA, STERGE / ANULEAZA</button></div>`;
@@ -2440,18 +2548,25 @@ button:disabled {
         return; r.running = false; r.remainingMs = r.duration * 1000; r.endsAt = null; r.expired = false; r.statuses = Object.fromEntries(st.teams.map(t => [t.id, null])); save(); render(); notify('Reset, inca o data.'); }
     function expireTime(manual = false) { const r = st.round; if (!r || r.expired)
         return; r.running = false; r.remainingMs = 0; r.endsAt = null; r.expired = true; save(); render(); if (pg === 'play' && !mod) showModal('results'); playSound(); notify(manual ? 'Runda s-a oprit. Acuma bifeaza echipele!' : 'TIMPU A EXPIRAT! Cine o ramas?'); }
-    function finalize() { const r = st.round; if (!r)
-        return; if (!r.expired) {
-        notify('Asteapta finalul timerului sau opreste runda.');
-        return;
-    } const rest = st.teams.filter(t => !r.statuses[t.id]); if (rest.length || !st.teams.length) {
-        notify('Bifeaza mai intai fiecare echipa!');
-        return;
-    } const h = { id: uuid(), name: r.challenge.name, challengeId: r.challenge.id, difficulty: r.challenge.difficulty, duration: r.duration, startedAt: r.startedAt, endedAt: Date.now(), winners: st.teams.filter(t => r.statuses[t.id] === 'in').map(t => t.name), losers: st.teams.filter(t => r.statuses[t.id] === 'out').map(t => t.name), reward: st.reward, points: pctRunda() };
-        st.teams.forEach(t => {
-            if (r.statuses[t.id] === 'in') t.score = nrScor(t.score + h.points);
+    function finalize() {
+        const r = st.round;
+        if (!r) return;
+        if (!r.expired) return notify('Asteapta finalul timerului sau opreste runda.');
+        if (st.teams.some(t => !r.statuses[t.id]) || !st.teams.length) return notify('Bifeaza mai intai fiecare echipa!');
+        const m = curMatch(), a = st.teams.filter(t => r.statuses[t.id] === 'in');
+        const h = { id: uuid(), name: r.challenge.name, challengeId: r.challenge.id, difficulty: r.challenge.difficulty, duration: r.duration, startedAt: r.startedAt, endedAt: Date.now(), winners: a.map(t => t.name), losers: st.teams.filter(t => r.statuses[t.id] === 'out').map(t => t.name), reward: st.reward, awards: [] };
+        a.forEach(t => {
+            const before = total(t), points = pctRunda(t);
+            t.score = nrScor(t.score + points);
+            if (m && (m.a === t.id || m.b === t.id)) {
+                m.bonus = m.bonus || {};
+                m.bonus[t.id] = nrScor(nrScor(m.bonus[t.id]) + points);
+            }
+            h.awards.push({ id: t.id, name: t.name, color: t.color, points, before, after: total(t) });
         });
-        st.history.unshift(h); st.round = null; st.screen = 'side'; st.sideResult = h.id; pg = 'play'; scheduleNext(); save(); render(); showModal('winner', { result: h }); playSound(); }
+        st.history.unshift(h); st.round = null; st.screen = 'side'; st.sideResult = h.id; pg = 'play'; scheduleNext(); save(); render(); showModal('winner', { result: h }); playSound();
+    }
+
     function scheduleNext() { if (st.schedule.mode === 'manual') {
         st.nextAutoAt = null;
         save();
@@ -2480,7 +2595,13 @@ button:disabled {
         if (!d || !r || st.screen !== 'side') return;
         const ms = r.running ? Math.max(0, r.endsAt - Date.now()) : r.remainingMs;
         const a = d.querySelector('#timer-digits'), b = d.querySelector('#timer-bar');
-        if (a) a.textContent = durationHuman(ms);
+        if (a && a.textContent !== durationHuman(ms)) {
+            a.textContent = durationHuman(ms);
+            a.classList.remove('side-tick');
+            void a.offsetWidth;
+            a.classList.add('side-tick');
+        }
+        d.querySelector('#side-timer')?.classList.toggle('urgent', r.running && ms > 0 && ms <= 10000);
         if (b) b.style.width = Math.max(0, Math.min(100, ms / (r.duration * 1000) * 100)) + '%';
         if (r.running && ms <= 0) {
             d.querySelector('#side-timer')?.classList.remove('live');
@@ -2490,7 +2611,8 @@ button:disabled {
         }
     }
     function updateLiveTime() {
-        if (!PROJ) updateProjTime(projRoot());
+        if (PROJ) { updateProjTime(document); return; }
+        updateProjTime(projRoot());
         const r = st.round;
         if (!r || (PROJ ? st.screen !== 'side' : pg !== 'play')) return;
         const ms = r.running ? Math.max(0, r.endsAt - Date.now()) : r.remainingMs;
@@ -2534,7 +2656,7 @@ button:disabled {
         st.cup.used = [];
         st.cup.skip = [];
         st.feud = newFeud(null, st.feud.turn);
-    } if (kind === 'scores-reset') st.teams.forEach(t => t.score = 0);
+    } if (kind === 'scores-reset') { st.teams.forEach(t => t.score = 0); allMatches().forEach(m => m.bonus = {}); }
     if (kind === 'history-clear')
         { st.history = []; st.sideResult = null; } if (kind === 'cancel-round') {
         st.round = null; st.sideResult = null;
@@ -2575,7 +2697,7 @@ button:disabled {
         saveSettings(fd);
     else if (id === 'question-form')
         saveQuestion(fd); }
-    const actions = { 'feud-pick': b => feudPick(Number(b.dataset.i)), 'confirm-toggle': () => { st.cup.confirm = !st.cup.confirm; armed = null; save(); render(); }, 'feud-x': feudX, 'feud-reset': () => { armed = null; if (st.feud.q) { st.feud = newFeud(st.feud.q, feudTurn()); save(); render(); } }, 'feud-turn': b => feudTurnSet(b.dataset.id), 'feud-award': feudAward, 'match-go': b => matchGo(b.dataset.id), 'match-leave': matchLeave, 'match-win': b => pending() ? notify('Da intai punctele pentru intrebarea de pe tabla.') : confirmAction('match-win', b.dataset.id, 'Confirmi ca ' + teamName(b.dataset.id) + ' castiga meciul? Merge mai departe in bracket si nu se mai poate anula.'), 'cup-new': () => st.cup.rounds.length ? confirmAction('cup-new', null, 'Facem bracket nou? Rezultatele meciurilor si lista de intrebari folosite se sterg.') : cupNew(), 'cup-show': () => { st.cup.show = st.cup.show === 'bracket' ? 'board' : 'bracket'; save(); render(); }, 'proj-open': openProj, 'q-load': b => loadQ(b.dataset.id), 'q-random': loadRandom, 'q-skip': b => confirmAction('q-skip', b.dataset.id, 'Scoatem intrebarea din joc? Nu mai apare in lista si nu mai poate fi aleasa, nici la random.' + (b.dataset.id === st.feud.q ? ' Dispare si de pe tabla.' : '')), 'reset-questions': () => confirmAction('reset-questions', null, 'Lista ta de intrebari se inlocuieste cu intrebarile de start (8 copii de "Ce bere beau EESTECeri cel mai mult?"). Lista de intrebari folosite se goleste si tabla se elibereaza.'), 'question-add': () => showModal('question'), 'question-edit': b => showModal('question', { id: b.dataset.id }), 'question-delete': b => confirmAction('question-delete', b.dataset.id, 'Stergem intrebarea? Dispare si de pe tabla.'), 'save-question': () => saveFormById('question-form'), 'score-plus': b => modificaScor(b.dataset.id, 1), 'score-minus': b => modificaScor(b.dataset.id, -1), 'scores-reset': () => confirmAction('scores-reset', null, 'Resetam toate scorurile la 0? Istoricul rundelor ramane.'), 'save-team': () => saveFormById('team-form'), 'save-challenge': () => saveFormById('challenge-form'), 'save-settings': () => saveFormById('settings-form'), nav: b => goPage(b.dataset.view || 'play'), fullscreen: () => { if (!document.fullscreenElement)
+    const actions = { 'feud-pick': b => feudPick(Number(b.dataset.i)), 'confirm-toggle': () => { st.cup.confirm = !st.cup.confirm; armed = null; save(); render(); }, 'feud-x': feudX, 'feud-reset': () => { armed = null; if (st.feud.q) { st.feud = newFeud(st.feud.q, feudTurn()); save(); render(); } }, 'feud-turn': b => feudTurnSet(b.dataset.id), 'feud-award': feudAward, 'match-go': b => matchGo(b.dataset.id), 'match-leave': matchLeave, 'match-win': b => pending() ? notify('Da intai punctele pentru intrebarea de pe tabla.') : confirmAction('match-win', b.dataset.id, 'Confirmi ca ' + teamName(b.dataset.id) + ' castiga meciul? Merge mai departe in bracket si nu se mai poate anula.'), 'cup-new': () => st.cup.rounds.length ? confirmAction('cup-new', null, 'Facem bracket nou? Rezultatele meciurilor si lista de intrebari folosite se sterg.') : cupNew(), 'cup-show': () => { st.cup.show = st.cup.show === 'bracket' ? 'board' : 'bracket'; save(); render(); }, 'proj-open': openProj, 'q-load': b => loadQ(b.dataset.id), 'q-random': loadRandom, 'q-skip': b => confirmAction('q-skip', b.dataset.id, 'Scoatem intrebarea din joc? Nu mai apare in lista si nu mai poate fi aleasa, nici la random.' + (b.dataset.id === st.feud.q ? ' Dispare si de pe tabla.' : '')), 'reset-questions': () => confirmAction('reset-questions', null, 'Lista ta de intrebari se inlocuieste cu intrebarile de start (8 copii de "Ce bere beau EESTECeri cel mai mult?"). Lista de intrebari folosite se goleste si tabla se elibereaza.'), 'question-add': () => showModal('question'), 'question-edit': b => showModal('question', { id: b.dataset.id }), 'question-delete': b => confirmAction('question-delete', b.dataset.id, 'Stergem intrebarea? Dispare si de pe tabla.'), 'save-question': () => saveFormById('question-form'), 'score-plus': b => modificaScor(b.dataset.id, 1), 'score-minus': b => modificaScor(b.dataset.id, -1), 'scores-reset': () => confirmAction('scores-reset', null, 'Resetam punctele Side Challenges si ajustarile manuale? Punctele din intrebari si istoricul raman.'), 'save-team': () => saveFormById('team-form'), 'save-challenge': () => saveFormById('challenge-form'), 'save-settings': () => saveFormById('settings-form'), nav: b => goPage(b.dataset.view || 'play'), fullscreen: () => { if (!document.fullscreenElement)
             document.documentElement.requestFullscreen?.();
         else
             document.exitFullscreen?.(); }, random: () => launchChallenge(), 'select-challenge': b => launchChallenge(b.dataset.id), 'challenge-add': () => showModal('challenge'), 'challenge-edit': b => showModal('challenge', { id: b.dataset.id }), 'challenge-toggle': b => { const c = st.challenges.find(x => x.id === b.dataset.id); if (c) {
